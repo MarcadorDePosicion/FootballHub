@@ -137,7 +137,17 @@ Invoke-RestMethod http://127.0.0.1:8000/api/health
 
 [Dockerfile](backend/Dockerfile) buduje obraz na Pythonie 3.13 i uruchamia Uvicorn jako użytkownik bez uprawnień roota. [Compose](docker-compose.yml) uruchamia też PostgreSQL 16 z nazwanym wolumenem, czeka na gotowość bazy i udostępnia backend pod `127.0.0.1:8000`. Domyślnie działa tryb demo. Opcjonalne ustawienia Compose opisuje główny [.env.example](.env.example). Polecenie `docker compose stop` zatrzymuje lokalny stos z zachowaniem danych. Szczegóły konfiguracji zawiera [instrukcja backendu](backend/README.md).
 
-Publiczny hosting i automatyczne wdrożenie po pushu na `master` wymagają jeszcze potwierdzenia.
+### Wdrożenie na Render
+
+[render.yaml](render.yaml) opisuje publiczną usługę Docker `footballhub-api` oraz zarządzaną bazę `footballhub-db` (PostgreSQL 16). Obie korzystają z planu **Free** w regionie **Frankfurt**. Konfiguracja jest przygotowana do aktywacji w panelu.
+
+1. Po wysłaniu pliku Blueprint na GitHub otwórz **Render Dashboard → New → Blueprint**. Połącz konto GitHub, nadaj aplikacji Render dostęp do `MarcadorDePosicion/FootballHub` i wybierz to repozytorium.
+2. Wybierz gałąź **master** i plik **render.yaml** w katalogu głównym. Sprawdź podgląd obu zasobów, plany Free i region, a następnie zatwierdź utworzenie Blueprint.
+3. Render zbuduje `./Dockerfile` w katalogu `backend`, z kontekstem `.`. Usługa nasłuchuje na `0.0.0.0` i porcie z `PORT` (lokalnie domyślnie 8000). Render przekaże wewnętrzny adres bazy w `DATABASE_URL` i wygeneruje `JWT_SECRET_KEY`. Pusta lista dostępu zewnętrznego bazy dopuszcza połączenie wewnętrzne. Ustawienia `ENV=production` i `FOOTBALL_DATA_MODE=demo` pozwalają pokazać API bez klucza dostawcy.
+4. W **Events** usługi sprawdź status **Live** oraz SHA wdrożonego commita. Skopiuj przydzielony przez Render adres HTTPS. Pod tym adresem otwórz `/api/health` (HTTP 200, pola `status` i `database` równe `ok`), `/docs` (Swagger UI) i `/openapi.json` (porównaj treść JSON z [kontraktem](backend/openapi.json)).
+5. Po kolejnym pushu na `master` sprawdź nowy wpis w **Events** i zgodność SHA z GitHubem. Ustawienie `autoDeployTrigger: commit` uruchamia wdrożenie po zmianie, a filtr `**/*` obejmuje pliki całego repozytorium, także poza katalogiem backendu. [Dokumentacja filtrów Render](https://render.com/docs/monorepo-support)
+
+**Ograniczenia Free.** Po 15 minutach bez ruchu usługa web usypia. Pierwsze żądanie po przerwie może czekać na uruchomienie. Bezpłatna baza PostgreSQL wygasa po 30 dniach od utworzenia. Uwzględnij ten termin przy planowaniu prezentacji. [Warunki planu Free](https://render.com/docs/free)
 
 Serwer używa Python 3.13 (sprawdzone środowisko: 3.13.17), FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2, HTTPX, PyJWT i bcrypt. SQLite jest domyślną bazą lokalną; PostgreSQL obsługuje sterownik psycopg. Zależności produkcyjne znajdują się w `backend/requirements.txt`, a testowe (pytest i httpx2 dla klienta testowego) w `backend/requirements-dev.txt`.
 
