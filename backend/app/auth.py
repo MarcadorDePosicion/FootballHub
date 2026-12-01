@@ -2,7 +2,8 @@ from datetime import datetime, timedelta, timezone
 import re
 
 import bcrypt
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, Security
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 import jwt
 from sqlalchemy.orm import Session
 
@@ -36,16 +37,29 @@ def unauthorized() -> HTTPException:
                          headers={"WWW-Authenticate": "Bearer"})
 
 
-def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
-    headers = request.headers.getlist("authorization")
-    if len(headers) != 1:
-        raise unauthorized()
-    parts = headers[0].split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
-        raise unauthorized()
+class JwtBearer(HTTPBearer):
+    async def __call__(self, request: Request) -> HTTPAuthorizationCredentials:
+        # Preserve the API's 401 response and reject duplicate Authorization headers.
+        headers = request.headers.getlist("authorization")
+        if len(headers) != 1:
+            raise unauthorized()
+        parts = headers[0].split()
+        if len(parts) != 2 or parts[0].lower() != "bearer":
+            raise unauthorized()
+        return HTTPAuthorizationCredentials(scheme=parts[0], credentials=parts[1])
+
+
+jwt_bearer = JwtBearer(bearerFormat="JWT", scheme_name="BearerJWT")
+
+
+def get_current_user(
+    request: Request,
+    db: Session = Depends(get_db),
+    credentials: HTTPAuthorizationCredentials = Security(jwt_bearer),
+) -> User:
     settings = request.app.state.settings
     try:
-        claims = jwt.decode(parts[1], settings.jwt_secret_key.get_secret_value(),
+        claims = jwt.decode(credentials.credentials, settings.jwt_secret_key.get_secret_value(),
                             algorithms=[settings.jwt_algorithm],
                             options={"require": ["sub", "iat", "exp"]})
     except (jwt.InvalidTokenError, TypeError, ValueError, OverflowError):

@@ -8,9 +8,9 @@ from sqlalchemy.orm import Session
 from ..auth import get_current_user
 from ..database import get_db
 from ..models import FavoritePlayerModel, FavoriteTeamModel, User
-from ..schemas import Favorites
+from ..schemas import Favorites, UNAUTHORIZED_RESPONSE
 
-router = APIRouter(prefix="/api/favorites", tags=["favorites"])
+router = APIRouter(prefix="/api/favorites", tags=["favorites"], responses=UNAUTHORIZED_RESPONSE)
 PositiveId = Annotated[int, Path(gt=0, le=2147483647)]
 
 

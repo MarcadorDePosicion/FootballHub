@@ -9,6 +9,19 @@ class ApiModel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True)
 
 
+class ErrorDetail(BaseModel):
+    detail: str
+
+
+UNAUTHORIZED_RESPONSE = {
+    401: {
+        "description": "Invalid credentials",
+        "model": ErrorDetail,
+        "headers": {"WWW-Authenticate": {"schema": {"type": "string", "enum": ["Bearer"]}}},
+    }
+}
+
+
 class Credentials(ApiModel):
     email: EmailStr
     password: str = Field(min_length=8, repr=False)

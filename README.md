@@ -123,6 +123,22 @@ Backend jest już zaimplementowany, lecz podłączenie go do Androida nadal wyma
 
 ## Backend FastAPI
 
+**Kontraktem API do oddania jest [backend/openapi.json](backend/openapi.json)**, wygenerowany z `app.openapi()`. Działający serwer udostępnia ten sam dokument pod `/openapi.json`. W Swagger UI pod `/docs` można wykonać żądanie logowania i wkleić otrzymany `accessToken` przez **Authorize → BearerJWT**, aby przetestować operacje własnego konta.
+
+### Docker Compose z PostgreSQL
+
+Z katalogu głównego projektu uruchom:
+
+```powershell
+docker compose up -d --build --wait
+docker compose ps
+Invoke-RestMethod http://127.0.0.1:8000/api/health
+```
+
+[Dockerfile](backend/Dockerfile) buduje obraz na Pythonie 3.13 i uruchamia Uvicorn jako użytkownik bez uprawnień roota. [Compose](docker-compose.yml) uruchamia też PostgreSQL 16 z nazwanym wolumenem, czeka na gotowość bazy i udostępnia backend pod `127.0.0.1:8000`. Domyślnie działa tryb demo. Opcjonalne ustawienia Compose opisuje główny [.env.example](.env.example). Polecenie `docker compose stop` zatrzymuje lokalny stos z zachowaniem danych. Szczegóły konfiguracji zawiera [instrukcja backendu](backend/README.md).
+
+Publiczny hosting i automatyczne wdrożenie po pushu na `master` wymagają jeszcze potwierdzenia.
+
 Serwer używa Python 3.13 (sprawdzone środowisko: 3.13.17), FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2, HTTPX, PyJWT i bcrypt. SQLite jest domyślną bazą lokalną; PostgreSQL obsługuje sterownik psycopg. Zależności produkcyjne znajdują się w `backend/requirements.txt`, a testowe (pytest i httpx2 dla klienta testowego) w `backend/requirements-dev.txt`.
 
 | Endpoint | Działanie |
@@ -207,7 +223,7 @@ Z katalogu głównego repozytorium:
 
 Testy obejmują konfigurację, health check, konta/JWT, izolację danych użytkowników, dziennik, ulubione, kontrakt demo oraz klienta live, mapper, cache i limiter. Korzystają z izolowanej bazy SQLite i kontrolowanych odpowiedzi HTTP, bez lokalnego `.env` i rzeczywistych zapytań do dostawcy.
 
-Ostatnia wykonana weryfikacja backendu (25.10.2026): **221 testów zaliczonych**, bez niezaliczonych i pominiętych; `pip check` bez konfliktów. To wynik wcześniejszego uruchomienia, nie ponownego testu przy aktualizacji README. Nie potwierdza działania z rzeczywistym PostgreSQL ani kontem football-data.org.
+W audycie z 01.12.2026 przeszło 221 testów backendu. Osobny test HTTP z PostgreSQL 16.15 w Dockerze potwierdził m.in. logowanie, zapis dziennika i ulubionych oraz izolację kont. Dane piłkarskie sprawdzano w trybie demo i z symulowanymi odpowiedziami dostawcy.
 
 Historyczny audyt Androida z 23.10.2026 odnotował 11 testów JVM, 27 testów urządzeniowych oraz poprawną kompilację i lint (0 błędów, 22 ostrzeżenia przed porządkowaniem zasobów). Od tego czasu kod i zestaw testów rozszerzono; nie są to aktualne liczby dla obecnego Androida. Zakres pomiarów animacji opisuje [raport audytu](docs/animation-audit-2026-10-23.md).
 
@@ -234,12 +250,13 @@ Daty i identyfikatory pochodzą z historii Git. Są to kolejne stany projektu, b
 | 24.10.2026 | 2B — `b7d06c2` | Konta użytkowników i autoryzacja JWT |
 | 25.10.2026 | 2C — `243d76d` | Dziennik i ulubione przypisane do użytkownika |
 | 25.10.2026 | 2D.1 — `c5ed857` | Kontrakt `/api/football` i spójne demo backendu |
-| 25.10.2026 | 2D.2 — zmiany niezatwierdzone w Git | Klient v4, mapper, cache, limiter i testy przypadków granicznych |
+| 25.10.2026 | 2D.2 — `f643cc8` | Klient v4, mapper, cache i limiter |
+| 26.10.2026 | 2E — `288f85f` | Docker Compose z PostgreSQL i test dymny |
 
 ## Ograniczenia
 
 - Android nie ma jeszcze integracji z backendem, logowania ani synchronizacji między urządzeniami. Serwer udostępnia konta i dane niezależnie od aplikacji mobilnej.
-- Backend nie ma jeszcze Dockera, migracji schematu ani współdzielonego cache/limitera. Tryb live wymaga dalszej weryfikacji z rzeczywistym dostawcą.
+- Migracje schematu oraz współdzielony cache i limiter pozostają do implementacji. Tryb live wymaga dalszej weryfikacji z rzeczywistym dostawcą.
 - Dane piłkarskie wyświetlane obecnie w Androidzie mają charakter demonstracyjny; puste dni oraz niepełne tabele są oczekiwane dla tego zestawu danych.
 - Notatki, typy i ulubione są zapisywane lokalnie. Wyczyszczenie danych lub odinstalowanie aplikacji powoduje ich utratę.
 - Emblematy klubów są lekkimi oznaczeniami z inicjałami, a nie oficjalnymi herbami.

@@ -7,9 +7,9 @@ from sqlalchemy.orm import Session
 from ..auth import get_current_user
 from ..database import get_db
 from ..models import JournalEntryModel, User
-from ..schemas import JournalEntry
+from ..schemas import JournalEntry, UNAUTHORIZED_RESPONSE
 
-router = APIRouter(prefix="/api/entries", tags=["entries"])
+router = APIRouter(prefix="/api/entries", tags=["entries"], responses=UNAUTHORIZED_RESPONSE)
 
 
 def normalize_id(entry_id: str) -> str:
